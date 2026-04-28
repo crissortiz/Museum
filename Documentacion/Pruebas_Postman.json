@@ -1,0 +1,126 @@
+{
+	"info": {
+		"_postman_id": "f00abcd6-18da-441d-a423-4ceb44a7fe1d",
+		"name": "New Collection",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "54386203",
+		"_collection_link": "https://ortiz90025-9759290.postman.co/workspace/%E5%8B%9D%E3%81%A4Sinja's-Workspace~576c4d0c-4e35-48a4-8b13-c7e1ff0532aa/collection/54386203-f00abcd6-18da-441d-a423-4ceb44a7fe1d?action=share&source=collection_link&creator=54386203"
+	},
+	"item": [
+		{
+			"name": "Prueba_Paginacion",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/museums?page=2&limit=2",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"museums"
+					],
+					"query": [
+						{
+							"key": "page",
+							"value": "2"
+						},
+						{
+							"key": "limit",
+							"value": "2"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Prueba_Filtros",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/museums?city=Bogotá",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"museums"
+					],
+					"query": [
+						{
+							"key": "city",
+							"value": "Bogotá"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Prueba_Año",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/museums?foundedBefore=2026",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"museums"
+					],
+					"query": [
+						{
+							"key": "foundedBefore",
+							"value": "2026"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Quinta de San Pedro Alejandrino\",\n  \"description\": \"Lugar donde falleció Simón Bolívar, con colecciones de arte histórico.\",\n  \"address\": \"Avenida Libertador\",\n  \"city\": \"Santa Marta\",\n  \"image\": \"https://museobolivariano.org.co/quinta.jpg\",\n  \"foundedBefore\": 1891\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:3000/api/v1/museums",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"museums"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

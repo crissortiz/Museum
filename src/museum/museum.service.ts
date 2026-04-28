@@ -12,9 +12,37 @@ export class MuseumService {
         private readonly museumRepository: Repository<MuseumEntity>
     ) { }
 
-    async findAll(): Promise<MuseumEntity[]> {
+    async findAll(city?, name?, foundedBefore?, page: number = 1, limit: number = 10): Promise<any> {
 
-        return await this.museumRepository.find({ relations: ["artworks", "exhibitions"] })
+        const query = this.museumRepository.createQueryBuilder('museum')
+
+        if (city) {
+            query.andWhere('LOWER(museum.city) LIKE LOWER(:city)', { city: `%${city}%` });
+        }
+
+        if (name) {
+            query.andWhere('LOWER(museum.name) LIKE LOWER(:name)', { name: `%${name}%` });
+        }
+
+        if (foundedBefore) {
+            query.andWhere('museum.foundedBefore <= :year', { year: foundedBefore });
+        }
+
+        query.skip((page - 1) * limit);
+        query.take(limit);
+
+        const [items, total] = await query.getManyAndCount();
+
+        return {
+            data: items,
+            meta: {
+                totalItems: total,
+                itemCount: items.length,
+                itemsPerPage: limit,
+                totalPages: Math.ceil(total / limit),
+                currentPage: page
+            }
+        };
 
     }
 

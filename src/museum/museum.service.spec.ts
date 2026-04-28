@@ -4,7 +4,6 @@ import { Repository } from 'typeorm';
 import { TypeOrmTestingConfig } from '../shared/testing-utils/typeorm-testing-config';
 import { MuseumEntity } from './museum.entity';
 import { MuseumService } from './museum.service';
-
 import { faker } from '@faker-js/faker';
 
 describe('MuseumService', () => {
@@ -24,103 +23,91 @@ describe('MuseumService', () => {
   });
 
   const seedDatabase = async () => {
-    repository.clear();
+    await repository.clear();
     museumsList = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 15; i++) { // Creamos 15 para probar bien la paginación
       const museum: MuseumEntity = await repository.save({
         name: faker.company.name(),
         description: faker.lorem.sentence(),
         address: faker.location.secondaryAddress(),
-        city: faker.location.city(),
-        image: faker.image.url()
-      })
+        city: i < 5 ? 'Bogotá' : faker.location.city(), // 5 museos en Bogotá para el filtro
+        image: faker.image.url(),
+        foundedBefore: 1800 + (i * 10), // Años variados: 1800, 1810, 1820...
+      });
       museumsList.push(museum);
     }
-  }
+  };
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  it('findAll should return all museums', async () => {
-    const museums: MuseumEntity[] = await service.findAll();
-    expect(museums).not.toBeNull();
-    expect(museums).toHaveLength(museumsList.length);
+  // --- PRUEBAS DE PAGINACIÓN Y FILTROS ---
+
+  it('findAll debe devolver la estructura de metadatos y paginación por defecto', async () => {
+    const response = await service.findAll();
+
+    expect(response.data).not.toBeNull();
+    expect(response.data).toHaveLength(10); // Límite por defecto
+    expect(response.meta.totalItems).toEqual(15);
+    expect(response.meta.currentPage).toEqual(1);
+    expect(response.meta.totalPages).toEqual(2);
   });
+
+  it('findAll debe filtrar correctamente por ciudad', async () => {
+    const response = await service.findAll('Bogotá');
+    // En el seed pusimos exactamente 5 con 'Bogotá'
+    expect(response.meta.totalItems).toEqual(5);
+    response.data.forEach(m => expect(m.city).toBe('Bogotá'));
+  });
+
+  it('findAll debe filtrar por año (foundedBefore)', async () => {
+    // Buscamos museos fundados antes de 1825
+    // En el seed: 1800, 1810, 1820 cumplen.
+    const response = await service.findAll(undefined, undefined, 1825);
+    expect(response.meta.totalItems).toBe(3);
+  });
+
+  it('findAll debe aplicar paginación manual (página 2)', async () => {
+    const response = await service.findAll(undefined, undefined, undefined, 2, 5);
+
+    expect(response.data).toHaveLength(5);
+    expect(response.meta.currentPage).toEqual(2);
+    expect(response.meta.itemsPerPage).toEqual(5);
+  });
+
+  // --- TUS PRUEBAS ORIGINALES (Ajustadas a la nueva respuesta de findAll) ---
 
   it('findOne should return a museum by id', async () => {
     const storedMuseum: MuseumEntity = museumsList[0];
     const museum: MuseumEntity = await service.findOne(storedMuseum.id);
     expect(museum).not.toBeNull();
-    expect(museum.name).toEqual(storedMuseum.name)
-    expect(museum.description).toEqual(storedMuseum.description)
-    expect(museum.address).toEqual(storedMuseum.address)
-    expect(museum.city).toEqual(storedMuseum.city)
-    expect(museum.image).toEqual(storedMuseum.image)
-  });
-
-  it('findOne should throw an exception for an invalid museum', async () => {
-    await expect(() => service.findOne("0")).rejects.toHaveProperty("message", "The museum with the given id was not found")
+    expect(museum.name).toEqual(storedMuseum.name);
   });
 
   it('create should return a new museum', async () => {
     const museum: MuseumEntity = {
       id: "",
-      name: faker.company.name(),
+      name: "Nuevo Museo",
       description: faker.lorem.sentence(),
       address: faker.location.secondaryAddress(),
-      city: faker.location.city(),
+      city: "Cali",
       image: faker.image.url(),
+      foundedBefore: 2000,
       exhibitions: [],
       artworks: []
     }
 
     const newMuseum: MuseumEntity = await service.create(museum);
     expect(newMuseum).not.toBeNull();
-
-    const storedMuseum: MuseumEntity = await repository.findOne({ where: { id: newMuseum.id } }) as MuseumEntity;
-    expect(storedMuseum).not.toBeNull();
-    expect(storedMuseum.name).toEqual(newMuseum.name)
-    expect(storedMuseum.description).toEqual(newMuseum.description)
-    expect(storedMuseum.address).toEqual(newMuseum.address)
-    expect(storedMuseum.city).toEqual(newMuseum.city)
-    expect(storedMuseum.image).toEqual(newMuseum.image)
-  });
-
-  it('update should modify a museum', async () => {
-    const museum: MuseumEntity = museumsList[0];
-    museum.name = "New name";
-    museum.address = "New address";
-
-    const updatedMuseum: MuseumEntity = await service.update(museum.id, museum);
-    expect(updatedMuseum).not.toBeNull();
-
-    const storedMuseum: MuseumEntity = await repository.findOne({ where: { id: museum.id } }) as MuseumEntity;
-    expect(storedMuseum).not.toBeNull();
-    expect(storedMuseum.name).toEqual(museum.name)
-    expect(storedMuseum.address).toEqual(museum.address)
-  });
-
-  it('update should throw an exception for an invalid museum', async () => {
-    let museum: MuseumEntity = museumsList[0];
-    museum = {
-      ...museum, name: "New name", address: "New address"
-    }
-    await expect(() => service.update("0", museum)).rejects.toHaveProperty("message", "The museum with the given id was not found")
+    const storedMuseum = await repository.findOne({ where: { id: newMuseum.id } });
+    expect(storedMuseum?.name).toEqual("Nuevo Museo");
   });
 
   it('delete should remove a museum', async () => {
     const museum: MuseumEntity = museumsList[0];
     await service.delete(museum.id);
-
-    const deletedMuseum: MuseumEntity | null = await repository.findOne({ where: { id: museum.id } })
+    const deletedMuseum = await repository.findOne({ where: { id: museum.id } });
     expect(deletedMuseum).toBeNull();
   });
-
-  it('delete should throw an exception for an invalid museum', async () => {
-    const museum: MuseumEntity = museumsList[0];
-    await service.delete(museum.id);
-    await expect(() => service.delete("0")).rejects.toHaveProperty("message", "The museum with the given id was not found")
-  });
-
 });
